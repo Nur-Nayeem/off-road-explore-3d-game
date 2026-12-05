@@ -1,0 +1,39 @@
+
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.brand { position: absolute; top: 26px; left: 30px; display: flex; gap: 11px; align-items: center; font-size: 11px; letter-spacing: 2px; line-height: 1.25; text-shadow: 0 2px 8px #27342c80; }
+.brand b { font-size: 16px; letter-spacing: 3px; }
+.brand-mark { width: 43px; height: 43px; display: grid; place-items: center; background: #ed4a32; border: 2px solid #fff; border-radius: 50%; font: 800 14px 'Barlow Condensed', sans-serif; box-shadow: 0 3px 12px #29322b40; }
+.mission { position: absolute; top: 25px; left: 50%; transform: translateX(-50%); display: grid; gap: 3px; text-align: center; text-shadow: 0 2px 8px #27342c80; }
+.eyebrow { font-size: 9px; font-weight: 700; letter-spacing: 2px; opacity: .83; }
+.mission strong { font: 700 22px 'Barlow Condensed', sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+.mission small { font-size: 11px; opacity: .9; }
+.speed-card { position: absolute; right: 28px; bottom: 24px; min-width: 132px; padding: 12px 16px; display: flex; align-items: baseline; gap: 6px; background: #17221db8; border: 1px solid #ffffff44; border-radius: 12px; box-shadow: 0 8px 30px #17221d30; backdrop-filter: blur(8px); }
+.speed-card .eyebrow { position: absolute; top: -17px; right: 2px; }
+.speed-card strong { font: 800 48px/.95 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.speed-card > span:not(.eyebrow) { font-size: 10px; font-weight: 700; letter-spacing: 1px; opacity: .85; }
+.gear { align-self: center; margin-left: auto; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #ed4a32; font-style: normal; font-weight: 800; font-size: 12px; }
+.tips { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 9px 14px; border-radius: 20px; background: #17221d9c; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+.tips span { color: #d3e2ce; font-weight: 500; }
+.actions { position: absolute; top: 24px; right: 26px; display: flex; gap: 8px; pointer-events: auto; }
+.actions button { padding: 9px 12px; color: white; background: #17221d9c; border: 1px solid #ffffff55; border-radius: 7px; font: 700 9px 'DM Sans', sans-serif; letter-spacing: .8px; cursor: pointer; backdrop-filter: blur(7px); }
+.actions button:hover { background: #ed4a32; }
+kbd { margin-left: 5px; color: #d3e2ce; font: inherit; opacity: .75; }
+.paused { position: absolute; inset: 0; display: grid; place-items: center; background: #12201966; font: 900 48px 'Barlow Condensed', sans-serif; letter-spacing: 8px; text-shadow: 0 3px 20px #000; }
+.hidden { display: none; }
+.touch-controls { display: none; }
+@media (max-width: 700px), (pointer: coarse) {
+  .touch-controls { position: fixed; left: 14px; right: 14px; bottom: 16px; display: grid; grid-template-columns: 56px 56px 1fr 56px 56px 56px; grid-template-areas: "left right . handbrake reverse throttle"; gap: 8px; touch-action: none; }
+  .touch-controls button { height: 56px; border: 1px solid #ffffff80; border-radius: 15px; background: #17221dbb; color: white; font-size: 21px; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .touch-controls button:active { background: #ed4a32; }
+  .speed-card { bottom: 92px; }
+}
+@media (max-width: 700px) {
+  .brand { top: 14px; left: 14px; transform: scale(.82); transform-origin: top left; }
+  .mission { top: 17px; }
+  .mission strong { font-size: 17px; }
+  .mission small { display: none; }
+  .actions { top: 74px; right: 12px; gap: 5px; }
+  .actions button { padding: 8px; font-size: 8px; }
+  .tips { display: none; }
+  .speed-card { right: 13px; bottom: 88px; transform: scale(.86); transform-origin: bottom right; }
+}
