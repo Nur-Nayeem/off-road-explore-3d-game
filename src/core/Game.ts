@@ -60,8 +60,17 @@ export class Game {
       this.audio.click();
     });
     this.input.on("fullscreen", () => toggleFullscreen());
-    // Phones: go fullscreen and lock to landscape on the first touch.
-    if (IS_TOUCH) window.addEventListener("pointerdown", () => void enterLandscape(), { once: true });
+    // Phones: go fullscreen and lock to landscape on the first touch. Browsers only
+    // accept this from the end of a touch (not pointerdown), so listen on touchend
+    // and keep trying until it works.
+    if (IS_TOUCH) {
+      const onTouchEnd = () => {
+        void enterLandscape().then(() => {
+          if (document.fullscreenElement) window.removeEventListener("touchend", onTouchEnd);
+        });
+      };
+      window.addEventListener("touchend", onTouchEnd);
+    }
 
     this.input.on("camera", () => {
       this.audio.click();
