@@ -34,10 +34,10 @@ export const VEHICLE_CONFIG = {
   },
   wheel: {
     radius: 0.62,
-    suspensionStiffness: 45,
+    suspensionStiffness: 40,
     suspensionRestLength: 0.35,
     maxSuspensionTravel: 0.3,
-    frictionSlip: 5,
+    frictionSlip: 6,
     dampingRelaxation: 2.4,
     dampingCompression: 4.4,
     maxSuspensionForce: 200000,
@@ -53,9 +53,9 @@ export const VEHICLE_CONFIG = {
   ] satisfies WheelMount[],
   drive: {
     /** Per wheel (four-wheel drive). */
-    engineForce: 1900,
+    engineForce: 2500,
     reverseForce: 1100,
-    maxSpeedKmh: 95,
+    maxSpeedKmh: 90,
     maxReverseKmh: 25,
     /** Pressing the opposite pedal above this speed (m/s) brakes instead. */
     brakeSwitchSpeed: 1.0,

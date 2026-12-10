@@ -16,6 +16,8 @@ const TRIGGER_KEYS: Record<string, TriggerAction> = {
   c: "camera",
   r: "reset",
   escape: "pause",
+  m: "sound",
+  f: "fullscreen",
 };
 
 export class KeyboardControls {

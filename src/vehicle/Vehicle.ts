@@ -19,6 +19,8 @@ export class Vehicle {
   private readonly controller = new VehicleController();
   private readonly modelPosition = new CANNON.Vec3();
   private lastInput: DriveInput | null = null;
+  private readonly lastSuspension = [0, 0, 0, 0];
+  private throttleLevel = 0;
 
   constructor(scene: THREE.Scene, world: CANNON.World) {
     this.physics = new VehiclePhysics(world);
@@ -52,10 +54,29 @@ export class Vehicle {
     });
   }
 
-  reset() {
-    this.physics.reset();
+  reset(position?: { x: number; y: number; z: number }, heading = 0) {
+    this.physics.reset(position, heading);
     this.controller.reset();
     this.sync();
+  }
+
+  /** Engine load, grip and suspension data for the audio. Call once per frame after `sync`. */
+  soundState(delta: number): { speed: number; throttle: number; grounded: number; slip: number; impact: number } {
+    const input = this.lastInput;
+    const pushing = input && !input.handbrake && (input.throttle || input.reverse) ? 1 : 0;
+    this.throttleLevel += (pushing - this.throttleLevel) * Math.min(1, delta * 6);
+    let grounded = 0, slip = 0, impact = 0;
+    this.physics.raycast.wheelInfos.forEach((wheel, i) => {
+      if (wheel.isInContact) {
+        grounded++;
+        slip = Math.max(slip, 1 - wheel.skidInfo);
+        // A fast shortening of the spring means the wheel just slammed into something.
+        impact += Math.max(0, this.lastSuspension[i] - wheel.suspensionLength - 0.02);
+      }
+      this.lastSuspension[i] = wheel.suspensionLength;
+    });
+    if (input?.handbrake && grounded > 0) slip = Math.max(slip, 0.6);
+    return { speed: this.physics.chassis.velocity.length(), throttle: this.throttleLevel, grounded, slip, impact };
   }
 
   get speedKmh(): number {

@@ -7,11 +7,9 @@ export const GAME_CONFIG = {
   /** Longest frame we simulate; protects physics after tab switches or hitches. */
   maxFrameDelta: 1 / 30,
   render: {
-    maxPixelRatio: 2,
-    shadowMapSize: 2048,
     /** Half-size of the shadow box around the player, in metres. Smaller = sharper. */
-    shadowArea: 40,
-    exposure: 0.95,
+    shadowArea: 55,
+    exposure: 1.0,
   },
   sky: {
     /** Degrees above the horizon. */
@@ -22,13 +20,12 @@ export const GAME_CONFIG = {
     rayleigh: 1.6,
     mieCoefficient: 0.004,
     mieDirectionalG: 0.82,
-    fogColor: 0xb9cde0,
-    fogNear: 140,
-    fogFar: 480,
+    /** Aerial perspective: distant ridges fade into this haze. */
+    fogColor: 0xa9bfd3,
   },
   camera: {
     fov: 60,
-    near: 0.1,
-    far: 500,
+    near: 0.2,
+    far: 3200,
   },
 } as const;

@@ -22,7 +22,8 @@ export class GameLoop {
 
   private tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
-    const delta = Math.min((now - this.last) / 1000, GAME_CONFIG.maxFrameDelta);
+    // rAF timestamps can be slightly older than the start() call, so clamp below too.
+    const delta = Math.max(0, Math.min((now - this.last) / 1000, GAME_CONFIG.maxFrameDelta));
     this.last = now;
     this.update(delta);
   };

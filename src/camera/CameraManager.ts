@@ -7,8 +7,9 @@ export type CameraMode = "chase" | "cockpit";
 
 export class CameraManager {
   readonly camera: THREE.PerspectiveCamera;
+  private readonly chase = new ThirdPersonCamera();
   private readonly rigs: Record<CameraMode, CameraRig> = {
-    chase: new ThirdPersonCamera(),
+    chase: this.chase,
     cockpit: new FirstPersonCamera(),
   };
   private currentMode: CameraMode = "chase";
@@ -16,6 +17,10 @@ export class CameraManager {
   constructor() {
     const { fov, near, far } = GAME_CONFIG.camera;
     this.camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, near, far);
+  }
+
+  setGround(groundAt: (x: number, z: number) => number) {
+    this.chase.groundAt = groundAt;
   }
 
   get mode(): CameraMode {

@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { GAME_CONFIG } from "../config/game.config";
+import { QUALITY } from "../config/quality";
 
 export function createRenderer(container: HTMLElement): THREE.WebGLRenderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ antialias: QUALITY.antialias, powerPreference: "high-performance" });
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, GAME_CONFIG.render.maxPixelRatio));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY.maxPixelRatio));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Neutral tone mapping keeps paint colours saturated while still handling the bright sky.
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -19,5 +20,5 @@ export function resizeRenderer(renderer: THREE.WebGLRenderer, camera: THREE.Pers
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, GAME_CONFIG.render.maxPixelRatio));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY.maxPixelRatio));
 }

@@ -1,5 +1,5 @@
 export type DriveAction = "throttle" | "reverse" | "left" | "right" | "handbrake";
-export type TriggerAction = "camera" | "reset" | "pause";
+export type TriggerAction = "camera" | "reset" | "pause" | "sound" | "fullscreen";
 
 export interface DriveInput {
   throttle: boolean;

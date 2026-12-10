@@ -3,11 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#5f86a8" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Off-Road Explorer 3D</title>
   </head>
   <body>
     <div id="app"></div>
+    <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#5f86a8,#a9bfd3);color:#fff;font:800 clamp(24px,6vw,40px) 'Barlow Condensed',Impact,sans-serif;letter-spacing:2px;text-transform:uppercase;text-shadow:0 3px 16px #0005;z-index:10;text-align:center;padding:20px">Planning the mountain road…</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

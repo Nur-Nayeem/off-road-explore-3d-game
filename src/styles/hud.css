@@ -15,25 +15,84 @@
 .tips { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 9px 14px; border-radius: 20px; background: #17221d9c; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
 .tips span { color: #d3e2ce; font-weight: 500; }
 .actions { position: absolute; top: 24px; right: 26px; display: flex; gap: 8px; pointer-events: auto; }
-.actions button { padding: 9px 12px; color: white; background: #17221d9c; border: 1px solid #ffffff55; border-radius: 7px; font: 700 9px 'DM Sans', sans-serif; letter-spacing: .8px; cursor: pointer; backdrop-filter: blur(7px); }
+.actions button { display: flex; align-items: center; gap: 6px; padding: 8px 11px; color: white; background: #17221d9c; border: 1px solid #ffffff55; border-radius: 7px; font: 700 9px 'DM Sans', sans-serif; letter-spacing: .8px; cursor: pointer; backdrop-filter: blur(7px); }
 .actions button:hover { background: #ed4a32; }
 kbd { margin-left: 5px; color: #d3e2ce; font: inherit; opacity: .75; }
-.paused { position: absolute; inset: 0; display: grid; place-items: center; background: #12201966; font: 900 48px 'Barlow Condensed', sans-serif; letter-spacing: 8px; text-shadow: 0 3px 20px #000; }
+.paused { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; pointer-events: auto; background: #12201966; font: 900 48px 'Barlow Condensed', sans-serif; letter-spacing: 8px; text-shadow: 0 3px 20px #000; }
 .hidden { display: none; }
+.progress { width: 220px; height: 4px; margin: 5px auto 0; border-radius: 2px; background: #ffffff38; overflow: hidden; }
+.progress i { display: block; width: 0; height: 100%; background: #ed4a32; transition: width .4s; }
+.minimap { position: absolute; left: 26px; bottom: 24px; width: 190px; height: 190px; border-radius: 50%; box-shadow: 0 8px 30px #17221d40; }
+.toast { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; padding: 14px 30px; border-radius: 12px; background: #17221dc4; border: 1px solid #ffffff44; backdrop-filter: blur(8px); text-shadow: 0 2px 10px #0008; }
+.toast strong { font: 800 34px 'Barlow Condensed', sans-serif; letter-spacing: 2px; color: #fff; }
+.toast small { font-size: 12px; font-weight: 600; letter-spacing: 1px; opacity: .85; }
+.toast.pop { animation: toast-pop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes toast-pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(#5f86a8, #a9bfd3); transition: opacity .8s; pointer-events: auto; }
+.loading.done { opacity: 0; pointer-events: none; }
+.loading-card { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.loading-card strong { font: 800 40px 'Barlow Condensed', sans-serif; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 3px 16px #0005; }
+.loading-card .progress { width: 280px; height: 6px; }
+.paused small { font: 600 12px 'DM Sans', sans-serif; letter-spacing: 1px; opacity: .8; }
+.ico { display: grid; place-items: center; }
+.ico svg { width: 14px; height: 14px; }
+.actions button.off { color: #ffb4a8; }
+.actions kbd { margin-left: 0; }
+.rotate-hint { display: none; }
 .touch-controls { display: none; }
-@media (max-width: 700px), (pointer: coarse) {
-  .touch-controls { position: fixed; left: 14px; right: 14px; bottom: 16px; display: grid; grid-template-columns: 56px 56px 1fr 56px 56px 56px; grid-template-areas: "left right . handbrake reverse throttle"; gap: 8px; touch-action: none; }
-  .touch-controls button { height: 56px; border: 1px solid #ffffff80; border-radius: 15px; background: #17221dbb; color: white; font-size: 21px; touch-action: none; -webkit-tap-highlight-color: transparent; }
-  .touch-controls button:active { background: #ed4a32; }
-  .speed-card { bottom: 92px; }
-}
-@media (max-width: 700px) {
-  .brand { top: 14px; left: 14px; transform: scale(.82); transform-origin: top left; }
-  .mission { top: 17px; }
+
+/* ---------- Touch screens: landscape driving layout ---------- */
+@media (pointer: coarse) {
+  .brand, .tips, .actions kbd, .actions .lbl { display: none; }
+  .mission { top: max(10px, env(safe-area-inset-top)); gap: 1px; }
   .mission strong { font-size: 17px; }
-  .mission small { display: none; }
-  .actions { top: 74px; right: 12px; gap: 5px; }
-  .actions button { padding: 8px; font-size: 8px; }
-  .tips { display: none; }
-  .speed-card { right: 13px; bottom: 88px; transform: scale(.86); transform-origin: bottom right; }
+  .mission small { font-size: 10px; }
+  .progress { width: 170px; }
+  .actions { top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 8px; }
+  .actions button { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 50%; background: #17221db0; }
+  .actions button:hover { background: #17221db0; }
+  .actions button:active { background: #ed4a32; }
+  .ico svg { width: 19px; height: 19px; }
+  .minimap { top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); bottom: auto; width: 112px; height: 112px; }
+  .speed-card { left: 50%; right: auto; bottom: max(12px, env(safe-area-inset-bottom)); min-width: 0; padding: 8px 12px; transform: translateX(-50%); }
+  .speed-card .eyebrow { display: none; }
+  .speed-card strong { font-size: 34px; }
+  .toast { top: 26%; padding: 10px 22px; }
+  .toast strong { font-size: 26px; }
+  .paused { font-size: 38px; }
+
+  .touch-controls { position: fixed; inset: auto 0 0 0; height: 0; display: block; z-index: 2; }
+  .touch-controls * { touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  .steer-pad { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); width: 236px; height: 112px; display: flex; gap: 12px; }
+  .steer-half { flex: 1; display: grid; place-items: center; border-radius: 22px; background: #17221d99; border: 2px solid #ffffff5c; color: #fff; font-size: 34px; box-shadow: 0 6px 18px #0003; transition: background .08s, transform .08s; }
+  .pedals { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: flex-end; }
+  .pedal { display: grid; place-content: center; justify-items: center; gap: 2px; border-radius: 20px; background: #17221d99; border: 2px solid #ffffff5c; color: #fff; font: 800 13px 'Barlow Condensed', sans-serif; letter-spacing: 1.5px; box-shadow: 0 6px 18px #0003; transition: background .08s, transform .08s; }
+  .pedal i { font-style: normal; font-size: 22px; line-height: 1; }
+  .pedal.gas { width: 96px; height: 146px; background: #2e7d4a99; }
+  .pedal.brake { width: 90px; height: 106px; background: #8a2c1f99; }
+  .pedal.handbrake { width: 70px; height: 70px; border-radius: 50%; font-size: 11px; line-height: 1; }
+  .steer-half.active, .pedal.active { background: #ed4a32; transform: scale(.95); }
+
+  /* Portrait: ask for landscape. */
+  @media (orientation: portrait) {
+    .rotate-hint { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 30px; text-align: center; background: linear-gradient(#5f86a8, #2f4a3a); pointer-events: auto; }
+    .rotate-hint strong { font: 800 30px 'Barlow Condensed', sans-serif; letter-spacing: 2px; text-transform: uppercase; }
+    .rotate-hint small { font-size: 13px; opacity: .85; }
+    .rotate-phone { width: 52px; height: 86px; margin-bottom: 14px; border: 4px solid #fff; border-radius: 10px; animation: rotate-phone 2s ease-in-out infinite; }
+    .touch-controls { display: none; }
+  }
 }
+
+/* Short landscape phones */
+@media (pointer: coarse) and (max-height: 430px) {
+  .minimap { width: 92px; height: 92px; }
+  .steer-pad { width: 204px; height: 96px; }
+  .pedal.gas { width: 84px; height: 126px; }
+  .pedal.brake { width: 80px; height: 92px; }
+  .pedal.handbrake { width: 62px; height: 62px; }
+  .speed-card strong { font-size: 28px; }
+  .actions button { width: 38px; height: 38px; }
+  .mission small { display: none; }
+}
+
+@keyframes rotate-phone { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }

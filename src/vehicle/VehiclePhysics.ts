@@ -19,6 +19,11 @@ export class VehiclePhysics {
       const [cx, cy, cz] = box.center;
       this.chassis.addShape(new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), new CANNON.Vec3(cx - com.x, cy - com.y, cz - com.z));
     }
+    // The body only touches the world when scraping walls, rails or rocks: let it slide
+    // instead of sticking. Tyre grip comes from the raycast wheels, not this material.
+    const body = new CANNON.Material("chassis");
+    world.addContactMaterial(new CANNON.ContactMaterial(body, world.defaultMaterial, { friction: 0.04, restitution: 0.05 }));
+    this.chassis.material = body;
     this.chassis.angularDamping = chassis.angularDamping;
     this.chassis.linearDamping = chassis.linearDamping;
     this.placeAtSpawn();
@@ -51,9 +56,16 @@ export class VehiclePhysics {
     });
   }
 
-  reset() {
-    this.placeAtSpawn();
-    this.chassis.quaternion.set(0, 0, 0, 1);
+  /** Puts the jeep at a model-space ground position, facing `heading` (yaw, radians). */
+  reset(position?: { x: number; y: number; z: number }, heading = 0) {
+    this.chassis.quaternion.setFromEuler(0, heading, 0);
+    if (position) {
+      const { centerOfMass: com } = VEHICLE_CONFIG;
+      const offset = this.chassis.quaternion.vmult(new CANNON.Vec3(com.x, com.y, com.z));
+      this.chassis.position.set(position.x + offset.x, position.y + offset.y, position.z + offset.z);
+    } else {
+      this.placeAtSpawn();
+    }
     this.chassis.velocity.set(0, 0, 0);
     this.chassis.angularVelocity.set(0, 0, 0);
     this.chassis.wakeUp();
