@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { QUALITY } from "../../config/quality";
 import { WORLD_CONFIG } from "../../config/world.config";
 import { createDirtTexture, createGrassTexture, createMacroNoise, createRockTexture, createSnowTexture } from "./textures";
 
@@ -76,28 +77,35 @@ export function createTerrainMaterial(textures: SurfaceTextures): THREE.MeshStan
         vec3 wn = normalize(vWNormal);
         vec2 wp = vWPos.xz;
         float macro = texture2D(tNoise, wp * 0.0021).r;
-        float macro2 = texture2D(tNoise, wp * 0.012 + 0.37).r;
         float slope = 1.0 - wn.y;
-
         vec2 gUv = wp * 0.2;
-        vec3 grass = mix(texture2D(tGrass, gUv).rgb, texture2D(tGrass, wp * 0.043 + 0.5).rgb, 0.45);
-        vec3 grassN = unpackN(texture2D(tGrassN, gUv));
-        grass *= mix(vec3(0.9, 1.0, 0.86), vec3(1.2, 1.07, 0.74), smoothstep(0.42, 0.78, macro));
-        grass *= mix(1.06, 0.82, macro2);
-        grass = mix(grass, grass * vec3(0.6, 0.66, 0.52) + vec3(0.035, 0.026, 0.014), vSurf.y * 0.85);
-
         vec2 dUv = wp * 0.24;
-        vec3 dirt = mix(texture2D(tDirt, dUv).rgb, texture2D(tDirt, wp * 0.061 + 0.21).rgb, 0.35);
-        vec3 dirtN = unpackN(texture2D(tDirtN, dUv));
-
         vec3 bw = pow(abs(wn), vec3(6.0));
         bw /= dot(bw, vec3(1.0));
         vec3 rp = vWPos * 0.085;
+      #ifdef SIMPLE_TERRAIN
+        // Phones: one lookup per layer, rock projected on its two steep axes, no detail normals.
+        float macro2 = macro;
+        vec3 grass = texture2D(tGrass, gUv).rgb;
+        vec3 dirt = texture2D(tDirt, dUv).rgb;
+        vec2 sideW = bw.xz / max(bw.x + bw.z, 1e-4);
+        vec3 rock = texture2D(tRock, rp.zy).rgb * sideW.x + texture2D(tRock, rp.xy).rgb * sideW.y;
+        vec3 grassN = vec3(0.0), dirtN = vec3(0.0), rockPert = vec3(0.0);
+      #else
+        float macro2 = texture2D(tNoise, wp * 0.012 + 0.37).r;
+        vec3 grass = mix(texture2D(tGrass, gUv).rgb, texture2D(tGrass, wp * 0.043 + 0.5).rgb, 0.45);
+        vec3 grassN = unpackN(texture2D(tGrassN, gUv));
+        vec3 dirt = mix(texture2D(tDirt, dUv).rgb, texture2D(tDirt, wp * 0.061 + 0.21).rgb, 0.35);
+        vec3 dirtN = unpackN(texture2D(tDirtN, dUv));
         vec3 rock = texture2D(tRock, rp.zy).rgb * bw.x + texture2D(tRock, rp.xz).rgb * bw.y + texture2D(tRock, rp.xy).rgb * bw.z;
         vec3 rnx = unpackN(texture2D(tRockN, rp.zy));
         vec3 rny = unpackN(texture2D(tRockN, rp.xz));
         vec3 rnz = unpackN(texture2D(tRockN, rp.xy));
         vec3 rockPert = vec3(0.0, rnx.y, rnx.x) * bw.x + vec3(rny.x, 0.0, rny.y) * bw.y + vec3(rnz.x, rnz.y, 0.0) * bw.z;
+      #endif
+        grass *= mix(vec3(0.9, 1.0, 0.86), vec3(1.2, 1.07, 0.74), smoothstep(0.42, 0.78, macro));
+        grass *= mix(1.06, 0.82, macro2);
+        grass = mix(grass, grass * vec3(0.6, 0.66, 0.52) + vec3(0.035, 0.026, 0.014), vSurf.y * 0.85);
         rock *= mix(0.82, 1.12, macro2);
 
         vec3 snow = texture2D(tSnow, wp * 0.15).rgb;
@@ -133,6 +141,7 @@ export function createTerrainMaterial(textures: SurfaceTextures): THREE.MeshStan
         normal = normalize((viewMatrix * vec4(terrainN, 0.0)).xyz);`,
       );
   };
-  material.customProgramCacheKey = () => "terrain-v1";
+  if (QUALITY.simpleTerrain) material.defines = { SIMPLE_TERRAIN: "" };
+  material.customProgramCacheKey = () => (QUALITY.simpleTerrain ? "terrain-v1-simple" : "terrain-v1");
   return material;
 }

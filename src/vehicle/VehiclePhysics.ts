@@ -1,5 +1,6 @@
 import * as CANNON from "cannon-es";
 import { VEHICLE_CONFIG } from "../config/vehicle.config";
+import { ALL_BUT_GROUND, GROUP } from "../core/collision";
 import type { VehicleControls } from "./VehicleController";
 
 const LOCAL_FORWARD = new CANNON.Vec3(0, 0, -1);
@@ -17,7 +18,16 @@ export class VehiclePhysics {
     for (const box of chassis.boxes) {
       const [hx, hy, hz] = box.half;
       const [cx, cy, cz] = box.center;
-      this.chassis.addShape(new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), new CANNON.Vec3(cx - com.x, cy - com.y, cz - com.z));
+      const shape = new CANNON.Box(new CANNON.Vec3(hx, hy, hz));
+      shape.collisionFilterMask = ALL_BUT_GROUND;
+      this.chassis.addShape(shape, new CANNON.Vec3(cx - com.x, cy - com.y, cz - com.z));
+    }
+    // Ground contact for the body (bottoming out, landing on the roof) goes through
+    // small spheres hugging the body's corners: far cheaper than box-vs-heightfield.
+    for (const [x, y, z, r] of chassis.groundSpheres) {
+      const sphere = new CANNON.Sphere(r);
+      sphere.collisionFilterMask = GROUP.GROUND;
+      this.chassis.addShape(sphere, new CANNON.Vec3(x - com.x, y - com.y, z - com.z));
     }
     // The body only touches the world when scraping walls, rails or rocks: let it slide
     // instead of sticking. Tyre grip comes from the raycast wheels, not this material.

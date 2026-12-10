@@ -15,7 +15,7 @@ export class SceneManager {
   private readonly sunDirection = new THREE.Vector3();
 
   constructor(renderer: THREE.WebGLRenderer) {
-    const { sky, render } = GAME_CONFIG;
+    const { sky } = GAME_CONFIG;
     this.scene.fog = new THREE.FogExp2(sky.fogColor, QUALITY.fogDensity);
 
     // Atmosphere
@@ -49,10 +49,10 @@ export class SceneManager {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.04;
     const cam = this.sun.shadow.camera;
-    cam.left = -render.shadowArea;
-    cam.right = render.shadowArea;
-    cam.top = render.shadowArea;
-    cam.bottom = -render.shadowArea;
+    cam.left = -QUALITY.shadowArea;
+    cam.right = QUALITY.shadowArea;
+    cam.top = QUALITY.shadowArea;
+    cam.bottom = -QUALITY.shadowArea;
     cam.near = 1;
     cam.far = 400;
     this.scene.add(this.sun, this.sun.target);
@@ -66,8 +66,7 @@ export class SceneManager {
   update(camera: THREE.Camera, focus: THREE.Vector3) {
     this.sky.position.copy(camera.position);
     // Snap the shadow box to whole shadow-map texels so shadows don't shimmer while driving.
-    const { shadowArea } = GAME_CONFIG.render;
-    const texel = (shadowArea * 2) / QUALITY.shadowMapSize;
+    const texel = (QUALITY.shadowArea * 2) / QUALITY.shadowMapSize;
     this.sun.target.position.set(Math.round(focus.x / texel) * texel, Math.round(focus.y / texel) * texel, Math.round(focus.z / texel) * texel);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDirection, 200);
   }

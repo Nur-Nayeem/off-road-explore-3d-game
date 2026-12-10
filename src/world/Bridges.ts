@@ -1,6 +1,7 @@
 import * as CANNON from "cannon-es";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { GROUP } from "../core/collision";
 import type { PhysicsWorld } from "../core/PhysicsWorld";
 import { createRandom } from "../utils/random";
 import type { WorldGen } from "./gen/WorldGen";
@@ -206,7 +207,8 @@ function buildBridge(gen: WorldGen, from: number, to: number, physics: PhysicsWo
  * rail boxes running post to post.
  */
 function addDeckPhysics(gen: WorldGen, physics: PhysicsWorld, from: number, to: number, start: number, length: number, railBases: THREE.Vector3[][]) {
-  const body = new CANNON.Body({ mass: 0 });
+  // The deck is ground (touched by the jeep's ground spheres); the rails are ordinary obstacles.
+  const body = new CANNON.Body({ mass: 0, collisionFilterGroup: GROUP.DEFAULT | GROUP.GROUND });
   const origin = frameAt(gen, start, from, to, { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() }).position.clone();
   body.position.set(origin.x, origin.y, origin.z);
   const pieces = Math.max(1, Math.round(length / 2));
@@ -215,7 +217,7 @@ function addDeckPhysics(gen: WorldGen, physics: PhysicsWorld, from: number, to: 
   for (let k = 0; k < pieces; k++) {
     frameAt(gen, start + (length * k) / pieces, from, to, a);
     frameAt(gen, start + (length * (k + 1)) / pieces, from, to, b);
-    addBoxBetween(body, origin, a.position, b.position, DECK_WIDTH / 2 + 0.25, 0.25, -0.26, 0.1);
+    addBoxBetween(body, origin, a.position, b.position, DECK_WIDTH / 2 + 0.25, 0.25, -0.26, 0.1, GROUP.GROUND);
   }
   for (const bases of railBases) {
     for (let k = 0; k < bases.length - 1; k++) addBoxBetween(body, origin, bases[k], bases[k + 1], 0.1, 0.5, 0.45, 0);
@@ -225,7 +227,7 @@ function addDeckPhysics(gen: WorldGen, physics: PhysicsWorld, from: number, to: 
 }
 
 /** Adds a box from p0 to p1 (centre line) to a compound body; `yOffset` along its up axis, `extra` on each end. */
-function addBoxBetween(body: CANNON.Body, origin: THREE.Vector3, p0: THREE.Vector3, p1: THREE.Vector3, halfWidth: number, halfHeight: number, yOffset: number, extra: number) {
+function addBoxBetween(body: CANNON.Body, origin: THREE.Vector3, p0: THREE.Vector3, p1: THREE.Vector3, halfWidth: number, halfHeight: number, yOffset: number, extra: number, group: number = GROUP.DEFAULT) {
   const forward = p1.clone().sub(p0);
   const len = forward.length();
   if (len < 1e-3) return;
@@ -234,8 +236,10 @@ function addBoxBetween(body: CANNON.Body, origin: THREE.Vector3, p0: THREE.Vecto
   const up = new THREE.Vector3().crossVectors(forward, right);
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, forward));
   const center = p0.clone().add(p1).multiplyScalar(0.5).addScaledVector(up, yOffset).sub(origin);
+  const box = new CANNON.Box(new CANNON.Vec3(halfWidth, halfHeight, len / 2 + extra));
+  box.collisionFilterGroup = group;
   body.addShape(
-    new CANNON.Box(new CANNON.Vec3(halfWidth, halfHeight, len / 2 + extra)),
+    box,
     new CANNON.Vec3(center.x, center.y, center.z),
     new CANNON.Quaternion(q.x, q.y, q.z, q.w),
   );

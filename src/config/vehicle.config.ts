@@ -31,6 +31,16 @@ export const VEHICLE_CONFIG = {
       { half: [1.06, 0.44, 2.45], center: [0, 1.21, -0.05] }, // body + bumpers
       { half: [0.98, 0.45, 1.5], center: [0, 2.1, 0.66] }, // cabin
     ] satisfies ChassisBox[],
+    /** [x, y, z, radius]: spheres that touch the ground, tracing the boxes' outline. */
+    groundSpheres: [
+      // lower body: front, middle and rear corners
+      [-0.62, 1.22, -2.05, 0.45], [0.62, 1.22, -2.05, 0.45],
+      [-0.62, 1.22, -0.05, 0.45], [0.62, 1.22, -0.05, 0.45],
+      [-0.62, 1.22, 1.95, 0.45], [0.62, 1.22, 1.95, 0.45],
+      // roof corners
+      [-0.54, 2.1, -0.4, 0.45], [0.54, 2.1, -0.4, 0.45],
+      [-0.54, 2.1, 1.72, 0.45], [0.54, 2.1, 1.72, 0.45],
+    ] as [number, number, number, number][],
   },
   wheel: {
     radius: 0.62,

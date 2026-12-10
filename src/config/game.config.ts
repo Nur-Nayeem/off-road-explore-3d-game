@@ -7,8 +7,6 @@ export const GAME_CONFIG = {
   /** Longest frame we simulate; protects physics after tab switches or hitches. */
   maxFrameDelta: 1 / 30,
   render: {
-    /** Half-size of the shadow box around the player, in metres. Smaller = sharper. */
-    shadowArea: 55,
     exposure: 1.0,
   },
   sky: {

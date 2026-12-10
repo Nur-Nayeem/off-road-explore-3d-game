@@ -90,30 +90,34 @@ export function createTreeAssets(): TreeAssets {
 }
 
 export interface RockAssets {
-  geometry: THREE.BufferGeometry;
+  /** [near, far]: the far boulder has ~1/6 of the triangles and the same silhouette. */
+  geometries: [THREE.BufferGeometry, THREE.BufferGeometry];
   material: THREE.MeshStandardMaterial;
 }
 
 /** One noisy boulder; instances get non-uniform scale and rotation, so no two look alike. */
 export function createRockAssets(textures: SurfaceTextures): RockAssets {
   const noise = createNoise3D(91);
-  const base = new THREE.IcosahedronGeometry(1, 4);
-  base.deleteAttribute("normal");
-  base.deleteAttribute("uv");
-  const geometry = mergeVertices(base);
-  const pos = geometry.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const n = fbm(noise, v.x * 1.6, v.y * 1.6, v.z * 1.6, 4);
-    // Chunky facets: quantise the radius a little, like fractured stone.
-    let r = 1 + n * 0.45;
-    r = THREE.MathUtils.lerp(r, Math.round(r * 5) / 5, 0.35);
-    v.multiplyScalar(r);
-    if (v.y < -0.2) v.y = -0.2 + (v.y + 0.2) * 0.3;
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  geometry.computeVertexNormals();
+  const boulder = (detail: number) => {
+    const base = new THREE.IcosahedronGeometry(1, detail);
+    base.deleteAttribute("normal");
+    base.deleteAttribute("uv");
+    const geometry = mergeVertices(base);
+    const pos = geometry.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const n = fbm(noise, v.x * 1.6, v.y * 1.6, v.z * 1.6, 4);
+      // Chunky facets: quantise the radius a little, like fractured stone.
+      let r = 1 + n * 0.45;
+      r = THREE.MathUtils.lerp(r, Math.round(r * 5) / 5, 0.35);
+      v.multiplyScalar(r);
+      if (v.y < -0.2) v.y = -0.2 + (v.y + 0.2) * 0.3;
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  };
 
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
   material.onBeforeCompile = (shader) => {
@@ -135,7 +139,7 @@ export function createRockAssets(textures: SurfaceTextures): RockAssets {
       );
   };
   material.customProgramCacheKey = () => "rock-v1";
-  return { geometry, material };
+  return { geometries: [boulder(4), boulder(1)], material };
 }
 
 export interface GrassAssets {

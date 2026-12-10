@@ -2,13 +2,19 @@ import * as CANNON from "cannon-es";
 import * as THREE from "three";
 import { QUALITY } from "../config/quality";
 import { WORLD_CONFIG } from "../config/world.config";
+import { GROUP } from "../core/collision";
 import type { PhysicsWorld } from "../core/PhysicsWorld";
 import { GRASS_STRIDE, perimeterIndices, ROCK_STRIDE, TREE_STRIDE, type ChunkData, type ChunkRequest } from "./gen/ChunkBuilder";
 import type { RoadData } from "./gen/WorldGen";
 import type { GrassAssets, RockAssets, TreeAssets } from "./render/Vegetation";
 import type { WorkerInbound } from "./workers/terrain.worker";
 
-const { chunkSize: S, lods, physicsRing, treeRing, treeDetailRing, rockRing, grassRing } = WORLD_CONFIG;
+const { chunkSize: S, physicsRing, grassRing } = WORLD_CONFIG;
+const { lods, treeDetailRing, treeRing, rockRing } = QUALITY;
+/** Grass is invisible past ~62 m (it shrinks away in the shader); don't even draw it beyond this. */
+const GRASS_DRAW_DISTANCE = 70;
+/** Main-thread time per frame for turning finished chunks into meshes and bodies. */
+const APPLY_BUDGET_MS = 4;
 /** View distance in chunks; `?view=6` in the URL lowers it for slower machines. */
 const viewRadius = Math.max(3, Math.min(14, Number(new URLSearchParams(location.search).get("view")) || QUALITY.viewRadius));
 
@@ -28,6 +34,7 @@ interface Chunk {
   grassMesh: THREE.InstancedMesh | null;
   body: CANNON.Body | null;
   treeDetail: boolean;
+  rockDetail: boolean;
 }
 
 interface Job {
@@ -59,6 +66,8 @@ export class ChunkManager {
   private readonly material: THREE.Material;
   private readonly treeAssets: TreeAssets;
   private readonly rockAssets: RockAssets;
+  /** Finished chunks from the workers, waiting to be turned into meshes. */
+  private readonly results: ChunkData[] = [];
   private readonly grassAssets: GrassAssets;
 
   constructor(scene: THREE.Scene, physics: PhysicsWorld, material: THREE.Material, road: RoadData, assets: { trees: TreeAssets; rocks: RockAssets; grass: GrassAssets }) {
@@ -73,7 +82,11 @@ export class ChunkManager {
     const count = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
     for (let i = 0; i < count; i++) {
       const worker = new Worker(new URL("./workers/terrain.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = (event: MessageEvent<{ id: number; data: ChunkData }>) => this.onResult(i, event.data.data);
+      worker.onmessage = (event: MessageEvent<{ id: number; data: ChunkData }>) => {
+        // Free the worker at once, but build the meshes inside the frame budget.
+        this.busy[i] = null;
+        this.results.push(event.data.data);
+      };
       const init: WorkerInbound = { type: "init", seed: WORLD_CONFIG.seed, road };
       worker.postMessage(init);
       this.workers.push(worker);
@@ -106,8 +119,38 @@ export class ChunkManager {
       this.centerZ = cz;
       this.recenter();
     }
+    this.applyResults();
+    this.cullGrass(focus);
     this.colliders.update(focus, this.chunks.values(), this.physics);
     this.dispatch();
+  }
+
+  /**
+   * Turns finished chunks into meshes, nearest first, within a time budget so a
+   * burst of results can't stall a frame. Chunks the jeep needs right now
+   * (physics rings) are never deferred.
+   */
+  private applyResults() {
+    if (this.results.length === 0) return;
+    const ringOf = (data: ChunkData) => Math.max(Math.abs(data.cx - this.centerX), Math.abs(data.cz - this.centerZ));
+    this.results.sort((a, b) => ringOf(a) - ringOf(b));
+    const start = performance.now();
+    while (this.results.length > 0) {
+      const urgent = ringOf(this.results[0]) <= physicsRing;
+      if (!urgent && performance.now() - start > APPLY_BUDGET_MS) break;
+      this.onResult(this.results.shift()!);
+    }
+  }
+
+  /** Only chunks whose nearest edge is within grass range draw their grass. */
+  private cullGrass(focus: THREE.Vector3) {
+    for (const chunk of this.chunks.values()) {
+      if (!chunk.grassMesh) continue;
+      const x0 = chunk.cx * S, z0 = chunk.cz * S;
+      const dx = Math.max(x0 - focus.x, 0, focus.x - (x0 + S));
+      const dz = Math.max(z0 - focus.z, 0, focus.z - (z0 + S));
+      chunk.grassMesh.visible = QUALITY.grass && dx * dx + dz * dz < GRASS_DRAW_DISTANCE * GRASS_DRAW_DISTANCE;
+    }
   }
 
   private recenter() {
@@ -127,7 +170,7 @@ export class ChunkManager {
         if (!chunk) {
           chunk = {
             key, cx: cx + dx, cz: cz + dz, ring: 0, res: 0, wantedRes: 0, mesh: null, heights: null, trees: null, rocks: null,
-            treeMeshes: [], rockMesh: null, grassMesh: null, body: null, treeDetail: false,
+            treeMeshes: [], rockMesh: null, grassMesh: null, body: null, treeDetail: false, rockDetail: false,
           };
           this.chunks.set(key, chunk);
         }
@@ -163,8 +206,7 @@ export class ChunkManager {
     }
   }
 
-  private onResult(worker: number, data: ChunkData) {
-    this.busy[worker] = null;
+  private onResult(data: ChunkData) {
     const chunk = this.chunks.get(chunkKey(data.cx, data.cz));
     if (!chunk) return;
     // A stale result is still better than a hole in the ground.
@@ -178,7 +220,14 @@ export class ChunkManager {
     chunk.res = data.res;
     this.group.add(chunk.mesh);
 
-    if (data.heights) chunk.heights = data.heights;
+    if (data.heights) {
+      chunk.heights = data.heights;
+      // New, finer heights: rebuild the physics body from them.
+      if (chunk.body) {
+        this.physics.world.removeBody(chunk.body);
+        chunk.body = null;
+      }
+    }
     if (data.trees.length && !chunk.trees) {
       chunk.trees = data.trees;
       chunk.treeMeshes = this.createTrees(data.trees, chunk.ring <= treeDetailRing);
@@ -187,10 +236,11 @@ export class ChunkManager {
     }
     if (data.rocks.length && !chunk.rocks) {
       chunk.rocks = data.rocks;
-      chunk.rockMesh = this.createRocks(data.rocks);
+      chunk.rockDetail = chunk.ring <= treeDetailRing;
+      chunk.rockMesh = this.createRocks(data.rocks, chunk.rockDetail);
       this.group.add(chunk.rockMesh);
     }
-    if (data.grass.length && !chunk.grassMesh) {
+    if (QUALITY.grass && data.grass.length && !chunk.grassMesh) {
       chunk.grassMesh = this.createGrass(data.grass);
       this.group.add(chunk.grassMesh);
     }
@@ -212,10 +262,17 @@ export class ChunkManager {
       });
     }
     chunk.treeMeshes.forEach((mesh) => (mesh.visible = ring <= treeRing));
-    if (chunk.rockMesh) chunk.rockMesh.visible = ring <= rockRing;
-    if (chunk.grassMesh) chunk.grassMesh.visible = QUALITY.grass && ring <= grassRing;
+    if (chunk.rockMesh) {
+      chunk.rockMesh.visible = ring <= rockRing;
+      if (detail !== chunk.rockDetail) {
+        chunk.rockDetail = detail;
+        chunk.rockMesh.geometry = this.rockAssets.geometries[detail ? 0 : 1];
+        chunk.rockMesh.castShadow = detail;
+      }
+    }
 
-    const wantBody = ring <= physicsRing && chunk.heights !== null && chunk.res === 1;
+    // Low quality builds the outer physics ring at 2 m; it is refined when the jeep gets close.
+    const wantBody = ring <= physicsRing && chunk.heights !== null && chunk.res <= 2;
     if (wantBody && !chunk.body) {
       chunk.body = this.createBody(chunk);
       this.physics.addBody(chunk.body);
@@ -304,9 +361,9 @@ export class ChunkManager {
     });
   }
 
-  private createRocks(rocks: Float32Array): THREE.InstancedMesh {
+  private createRocks(rocks: Float32Array, detail: boolean): THREE.InstancedMesh {
     const count = rocks.length / ROCK_STRIDE;
-    const mesh = new THREE.InstancedMesh(this.rockAssets.geometry, this.rockAssets.material, count);
+    const mesh = new THREE.InstancedMesh(this.rockAssets.geometries[detail ? 0 : 1], this.rockAssets.material, count);
     const matrix = new THREE.Matrix4();
     const e = new THREE.Euler();
     const q = new THREE.Quaternion();
@@ -322,7 +379,7 @@ export class ChunkManager {
       const shade = 0.75 + rocks[o + 7] * 0.4;
       mesh.setColorAt(i, color.setRGB(shade, shade * 0.98, shade * 0.94));
     }
-    mesh.castShadow = true;
+    mesh.castShadow = detail;
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     return mesh;
@@ -363,8 +420,10 @@ export class ChunkManager {
       for (let j = 0; j < n; j++) row[j] = heights[(n - 1 - j) * n + i];
       matrix.push(row);
     }
-    const body = new CANNON.Body({ mass: 0 });
-    body.addShape(new CANNON.Heightfield(matrix, { elementSize: res }));
+    const body = new CANNON.Body({ mass: 0, collisionFilterGroup: GROUP.GROUND });
+    const shape = new CANNON.Heightfield(matrix, { elementSize: res });
+    shape.collisionFilterGroup = GROUP.GROUND;
+    body.addShape(shape);
     body.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     body.position.set(chunk.cx * S, 0, chunk.cz * S + S);
     body.updateAABB();

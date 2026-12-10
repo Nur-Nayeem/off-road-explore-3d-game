@@ -38,6 +38,7 @@ const TEMPLATE = `
     <strong>Rotate your phone</strong>
     <small>Mountain Pass is played in landscape</small>
   </div>
+  <div class="fade" data-ref="fade"></div>
   <div class="toast hidden" data-ref="toast"></div>
   <div class="paused hidden" data-ref="paused">PAUSED<small>Tap or press Esc to resume</small></div>
   <div class="loading" data-ref="loading">
@@ -124,6 +125,11 @@ export class HUD {
     this.refs.paused.classList.toggle("hidden", !paused);
     this.refs.pauseLabel.textContent = paused ? "RESUME" : "PAUSE";
     this.refs.pauseIcon.innerHTML = paused ? ICONS.play : ICONS.pause;
+  }
+
+  /** Dark curtain used while the jeep is carried back to a checkpoint. */
+  setFade(on: boolean) {
+    this.refs.fade.classList.toggle("on", on);
   }
 
   setMuted(muted: boolean) {

@@ -83,6 +83,13 @@ export class VehicleModel {
     this.buildInterior();
     this.buildDriver();
     VEHICLE_CONFIG.wheelMounts.forEach((mount) => this.wheels.push(this.createWheel(Math.sign(mount.x))));
+
+    // ~100 small parts would cost ~200 draw calls a frame (colour + shadow pass).
+    // Bake them into one mesh per material; moving parts stay separate.
+    mergeByMaterial(this.body, new Set([this.driver, this.steeringWheel]));
+    mergeByMaterial(this.driver, new Set());
+    mergeByMaterial(this.steeringWheel, new Set());
+    for (const wheel of this.wheels) mergeByMaterial(wheel, new Set());
   }
 
   /** @param input smoothed steering in [-1, 1], positive = left */
@@ -277,3 +284,48 @@ export class VehicleModel {
   }
 }
 
+
+/**
+ * Replaces all meshes under `root` (except inside `keep` subtrees) with one
+ * merged mesh per material, with every part's transform baked in.
+ */
+function mergeByMaterial(root: THREE.Object3D, keep: Set<THREE.Object3D>) {
+  root.updateMatrixWorld(true);
+  const toRoot = root.matrixWorld.clone().invert();
+  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const parts: THREE.Mesh[] = [];
+  const visit = (object: THREE.Object3D) => {
+    for (const child of object.children) {
+      if (keep.has(child)) continue;
+      if ((child as THREE.Mesh).isMesh) parts.push(child as THREE.Mesh);
+      visit(child);
+    }
+  };
+  visit(root);
+
+  for (const part of parts) {
+    const material = part.material as THREE.Material;
+    let geometry = part.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, part.matrixWorld));
+    if (geometry.index) geometry = geometry.toNonIndexed();
+    // Keep only what every part has, so the merge is valid.
+    for (const name of Object.keys(geometry.attributes)) if (name !== "position" && name !== "normal" && name !== "uv") geometry.deleteAttribute(name);
+    if (!geometry.attributes.normal) geometry.computeVertexNormals();
+    if (!geometry.attributes.uv) geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 2), 2));
+    geometry.clearGroups();
+    let list = buckets.get(material);
+    if (!list) buckets.set(material, (list = []));
+    list.push(geometry);
+  }
+  for (const part of parts) part.removeFromParent();
+  // Drop groups left empty by the merge.
+  for (const child of [...root.children]) if (!keep.has(child) && child.type === "Group" && child.children.length === 0) child.removeFromParent();
+
+  for (const [material, geometries] of buckets) {
+    const merged = mergeGeometries(geometries);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+}
